@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "6x0k space",
+  "version": "1.8.91",
+  "description": "Clean community build of 6x0k space for MSP2",
+  "permissions": [
+    "storage",
+    "scripting",
+    "debugger",
+    "clipboardWrite",
+    "alarms"
+  ],
+  "host_permissions": [
+    "https://moviestarplanet2.com/*",
+    "https://*.moviestarplanet2.com/*",
+    "https://*.mspapis.com/*",
+    "https://*.mspcdns.com/*"
+  ],
+  "action": {
+    "default_title": "6x0k space"
+  },
+  "background": {
+    "service_worker": "bg.js"
+  }
+}

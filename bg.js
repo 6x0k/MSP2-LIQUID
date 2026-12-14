@@ -1,6 +1,9 @@
-// 6x0k Space — clean service worker
-// Local-only extension plumbing: script injection, data packs, safe UI automation and clipboard.
-// No credential capture, password storage, token vault, vendor telemetry, remote gate or feedback service.
+
+
+
+
+
+
 
 const HOST_MATCHES = [
   'https://moviestarplanet2.com/*',
@@ -392,7 +395,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return false;
   }
 
-  // Deliberately no credential/session/feedback/telemetry handlers.
+  
+
   return false;
 });
 
@@ -410,3 +414,39 @@ try {
     });
   });
 } catch {}
+
+
+
+const UPD_REPO = '6x0k/MSP2-LIQUID';
+const UPD_BRANCH = 'main';
+function _updNewer(a, b) {
+  const pa = String(a || '').split('.').map(Number), pb = String(b || '').split('.').map(Number);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const x = pa[i] || 0, y = pb[i] || 0;
+    if (y > x) return true;
+    if (y < x) return false;
+  }
+  return false;
+}
+async function _checkUpdate() {
+  try {
+    const cur = chrome.runtime.getManifest().version;
+    const res = await fetch(`https://raw.githubusercontent.com/${UPD_REPO}/${UPD_BRANCH}/manifest.json`, { cache: 'no-store' });
+    if (!res.ok) return;
+    const remote = await res.json();
+    if (remote && remote.version && _updNewer(cur, remote.version)) {
+      try { chrome.action.setBadgeText({ text: '!' }); chrome.action.setBadgeBackgroundColor({ color: '#e91e63' }); } catch {}
+      try { chrome.storage.local.set({ xbUpdateAvailable: remote.version }); } catch {}
+    } else {
+      try { chrome.action.setBadgeText({ text: '' }); } catch {}
+      try { chrome.storage.local.remove('xbUpdateAvailable'); } catch {}
+    }
+  } catch {}
+}
+try { chrome.runtime.onStartup.addListener(() => { _checkUpdate(); }); } catch {}
+try { chrome.runtime.onInstalled.addListener(() => { _checkUpdate(); }); } catch {}
+try {
+  chrome.alarms.create('xbUpdCheck', { periodInMinutes: 360 });
+  chrome.alarms.onAlarm.addListener(alarm => { if (alarm?.name === 'xbUpdCheck') _checkUpdate(); });
+} catch {}
+_checkUpdate();

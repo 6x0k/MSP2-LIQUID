@@ -11,7 +11,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Chrome-Extension-2b7de9?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Chrome Extension">
   <img src="https://img.shields.io/badge/Manifest%20V3-compatible-6f42c1?style=for-the-badge" alt="Manifest V3">
-  <img src="https://img.shields.io/badge/Version-1.8.91-09b37e?style=for-the-badge" alt="Version">
+  <img src="https://img.shields.io/badge/Version-1.9.0-09b37e?style=for-the-badge" alt="Version">
   <img src="https://img.shields.io/badge/Game-MSP2-ff5f8f?style=for-the-badge" alt="MSP2">
 </p>
 

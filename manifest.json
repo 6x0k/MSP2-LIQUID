@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "6x0k space",
-  "version": "1.8.91",
+  "version": "1.9.0",
   "description": "Clean community build of 6x0k space for MSP2",
   "permissions": [
     "storage",
@@ -14,7 +14,8 @@
     "https://moviestarplanet2.com/*",
     "https://*.moviestarplanet2.com/*",
     "https://*.mspapis.com/*",
-    "https://*.mspcdns.com/*"
+    "https://*.mspcdns.com/*",
+    "https://raw.githubusercontent.com/*"
   ],
   "action": {
     "default_title": "6x0k space"

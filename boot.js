@@ -177,7 +177,8 @@
           return;
         }
 
-        // Explicitly ignored: credentials, session tokens, feedback and vendor sync.
+        
+
         if (d.__xbCred || d.__xbAuth || d.__xbFeedback || d.__xbSync) return;
 
         if (d.__xbNeedCore === 1) {

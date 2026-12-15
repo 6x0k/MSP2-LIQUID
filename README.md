@@ -116,7 +116,7 @@
 - If the app itself provides an MSP2 web view, the tool is injected directly into it — otherwise the built-in web client opens (desktop user agent, transparent glass bar)
 - Fully self-contained: `app.js`, `boot.js` and all data packs are embedded into the single `XbTweak.dylib`, so sideloading needs **only that one file**
 - Long-press the button for the crash-proof diagnostic log (copy to clipboard)
-- Works jailbroken (rootful/rootless `.deb`) and sideloaded (Sideloadly / ESign / TrollStore) — details in [`ios-tweak/README.md`](ios-tweak/README.md)
+- Works jailbroken (rootful/rootless `.deb`) and sideloaded (Sideloadly / ESign / TrollStore) — details in [`dylib/README.md`]([dylib]https://github.com/6x0k/MSP2-Liquid-dylib/README.md)
 
 </details>
 

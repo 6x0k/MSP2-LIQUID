@@ -5,13 +5,13 @@
 <h1 align="center">MSP2 LIQUID</h1>
 
 <p align="center">
-  <strong>Profile tools, pets, homes, quests, bots, signatures, live chat helpers and event collectors — everything in one browser extension for MovieStarPlanet 2.</strong>
+  <strong>Profile tools, pets, homes, quests, bots, signatures, fake shop items, online presence, live chat helpers and event collectors — everything in one browser extension for MovieStarPlanet 2.</strong>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Chrome-Extension-2b7de9?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Chrome Extension">
   <img src="https://img.shields.io/badge/Manifest%20V3-compatible-6f42c1?style=for-the-badge" alt="Manifest V3">
-  <img src="https://img.shields.io/badge/Version-1.9.0-09b37e?style=for-the-badge" alt="Version">
+  <img src="https://img.shields.io/badge/Version-1.10.0-09b37e?style=for-the-badge" alt="Version">
   <img src="https://img.shields.io/badge/Game-MSP2-ff5f8f?style=for-the-badge" alt="MSP2">
 </p>
 
@@ -29,15 +29,16 @@
 
 | Area | Highlights |
 |---|---|
-| 👤 **Profile** | Mood & status (permanent), pull/apply other players' moods, custom avatar & room images, look publishing with your own image, outfit copy, profile lookup |
+| 👤 **Profile** | Mood & status (permanent), pull/apply other players' moods, custom avatar & room images, look publishing with your own image, outfit copy, profile lookup, online/offline presence |
 | 🐾 **Pets** | Own Pets section, built-in catalog of **253 pets** with images, search by name or template ID, swap your profile-popup pet and recolor it per slot |
+| 🛒 **Fake Shop** | Toggle in the profile pane: the game shop shows diamond, VIP and package items for 1 soft — buys & inventory stay local only (not permanent) |
 | 🏠 **Homes** | Apply bundled homes, harvest & save your own homes, home list management |
 | 🎯 **Quests & Events** | Run daily/weekly/event quests, claim rewards & chests, collect event orbs (**up to 35/day**) with live counter and progress bar |
 | 🤖 **Bots & Signatures** | Autographer for single/multiple targets, 6 signature styles, event signatures, instant mode, send-to-all, quiz bot & dress-up bot |
 | 👥 **Friends & Messages** | Accept/reject requests, delete friends by level/VIP/all, auto-liker, read & clear DMs |
 | 💬 **Live Chat & Room** | Live room player list, profile cards, copy IDs, apply moods from player cards, plaza follow, ghost join, position restore |
 | 🛡️ **Spam Shield** | DM lockdown/burst mode, automatic spam blocking, AFK auto-reply with incoming DM list |
-| 🧩 **Extras** | Emoji library with favorites, offers & VIP packages, automations (scheduler, loops, quest engine), command palette `Ctrl+K`, speed settings, 10 languages, token status |
+| 🧩 **Extras** | Emoji library with favorites, offers & VIP packages, automations (scheduler, loops, quest engine), command palette `Ctrl+K`, resizable panel, speed settings, 10 languages, token status |
 
 <details>
 <summary><b>📋 Full feature list</b> (click to expand)</summary>
@@ -51,6 +52,8 @@
 - Publish a look with your own image as the snapshot (checks the daily look limit first, 5/day)
 - Copy outfits between profiles
 - Profile lookup & inspect: profile ID, VIP, level/XP, mood, status, room, last login
+- Online/offline status via the presence socket, friends list with search and clickable profiles (back button), green online dots
+- Embedded profile and color-code views inside the profile pane (no popup windows)
 - Change gender, restore appearance, restore room position
 
 **🐾 Pets**
@@ -59,6 +62,11 @@
 - Search pets by name or template ID, or enter a template ID manually
 - Swap the pet shown in your profile popup and recolor it per color slot
 - FirtsFluff is pinned as a quick shortcut
+
+**🛒 Fake Shop**
+- Toggle in the profile pane: the game shop shows diamond, VIP and package items for 1 soft (embedded catalog of 16,553 items)
+- Purchases and inventory additions stay local to your browser — no soft/diamonds charged, looks using fake items are not saved by the server
+- Turn OFF to restore the normal shop; fake items then disappear from the game inventory
 
 **🏠 Homes**
 - Apply bundled homes, harvest and save your own homes, manage your saved home list
@@ -119,6 +127,7 @@
 | 📸 **Publish a look with your image** | Choose an image and publish your latest look with that image as its snapshot. The remaining daily limit is checked before publishing. |
 | 🎯 **Collect event orbs** | Open the Collect Event card → *Collect all event orbs*. Claims the currently active event pickups (up to 35/day). |
 | ✍️ **Send signatures** | Pick a signature style → search & select target player(s) → start. Event styles (Halloween / Christmas, 1 diamond) enable automatically while their event is running and disable again afterwards. |
+| 🛒 **Try shop items for a look** | Profile pane → Fake Shop ON → open the game shop/wardrobe and buy items for 1 soft. Turn Fake Shop OFF afterwards; fake items are local only and looks using them are not saved by the server. |
 | 🔑 **Session** | The tool uses the session of the logged-in game tab. The status indicator shows whether the session is valid, expiring or expired. |
 
 ---
@@ -128,6 +137,7 @@
 - MSP2 LIQUID runs inside the game page in your own browser and works with your own logged-in session.
 - It calls the same web endpoints the game client uses (REST and GraphQL). Profile-content uploads are sent as signed BSON payloads, the same way the official client sends them.
 - The pet catalog is embedded in the extension, so no external image hosts are needed.
+- The diamond/VIP shop catalog is embedded as well; fake purchases never reach the official inventory.
 - Every action runs under your account. The speed settings control the delay between actions — slower settings are gentler on the limits and cooldowns of the game.
 
 ---

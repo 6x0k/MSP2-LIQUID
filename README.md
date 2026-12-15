@@ -11,7 +11,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Chrome-Extension-2b7de9?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Chrome Extension">
   <img src="https://img.shields.io/badge/Manifest%20V3-compatible-6f42c1?style=for-the-badge" alt="Manifest V3">
-  <img src="https://img.shields.io/badge/Version-1.10.0-09b37e?style=for-the-badge" alt="Version">
+  <img src="https://img.shields.io/badge/Version-1.11.0-09b37e?style=for-the-badge" alt="Version">
   <img src="https://img.shields.io/badge/Game-MSP2-ff5f8f?style=for-the-badge" alt="MSP2">
 </p>
 
@@ -34,7 +34,7 @@
 | 🛒 **Fake Shop** | Toggle in the profile pane: the game shop shows diamond, VIP and package items for 1 soft — buys & inventory stay local only (not permanent) |
 | 🏠 **Homes** | Apply bundled homes, harvest & save your own homes, home list management |
 | 🎯 **Quests & Events** | Run daily/weekly/event quests, claim rewards & chests, collect event orbs (**up to 35/day**) with live counter and progress bar |
-| 🤖 **Bots & Signatures** | Autographer for single/multiple targets, 6 signature styles, event signatures, instant mode, send-to-all, quiz bot & dress-up bot |
+| 🤖 **Bots & Signatures** | Autographer for single/multiple targets, original greeting icons, event signatures, instant mode, send-to-all (room/selection/all friends for diamond styles), repeat mode, quiz bot & dress-up bot |
 | 👥 **Friends & Messages** | Accept/reject requests, delete friends by level/VIP/all, auto-liker, read & clear DMs |
 | 💬 **Live Chat & Room** | Live room player list, profile cards, copy IDs, apply moods from player cards, plaza follow, ghost join, position restore |
 | 🛡️ **Spam Shield** | DM lockdown/burst mode, automatic spam blocking, AFK auto-reply with incoming DM list |
@@ -54,6 +54,7 @@
 - Profile lookup & inspect: profile ID, VIP, level/XP, mood, status, room, last login
 - Online/offline status via the presence socket, friends list with search and clickable profiles (back button), green online dots
 - Embedded profile and color-code views inside the profile pane (no popup windows)
+- Embedded views take the full pane field (control deck and quick buttons return on close); the autograph panel is embedded the same way
 - Change gender, restore appearance, restore room position
 
 **🐾 Pets**
@@ -81,6 +82,8 @@
 - Styles: Normal (free), Star (1 diamond), Love (5 diamonds), Rainbow (15 diamonds), Party (25 diamonds), Super Star (50 diamonds)
 - Event signatures (Halloween / Christmas) cost 1 diamond and are only active while the server offers them during the event
 - Instant mode, send-to-all mode, cooldown- and VIP-aware waiting between sends
+- Original greeting icons embedded (no emojis), repeat mode with custom interval (default 2m05s) for standard autographs
+- Send to all friends at once for diamond styles (confirmation shows the total diamond cost first)
 - Quiz bot (auto-answers questions) and Dress-Up bot
 
 **👥 Friends & Messages**
@@ -103,7 +106,7 @@
 - Automations: scheduler, loops and quest engine
 - Command palette (`Ctrl+K`) to run actions quickly
 - Per-task speed settings (very slow to very fast action delays)
-- Multiple themes and 10 interface languages
+- Custom accent color picker (replaces the preset theme circles) and 10 interface languages
 - Session/token status indicator (logged in, expiring, expired)
 
 </details>
@@ -126,7 +129,7 @@
 | 🐾 **Change your profile pet** | Open the Pets section → pick a pet (or enter a template ID) → set the colors per slot → *Save pet in profile*. Own profile only: save your profile popup in-game once before first use so a pet element exists. |
 | 📸 **Publish a look with your image** | Choose an image and publish your latest look with that image as its snapshot. The remaining daily limit is checked before publishing. |
 | 🎯 **Collect event orbs** | Open the Collect Event card → *Collect all event orbs*. Claims the currently active event pickups (up to 35/day). |
-| ✍️ **Send signatures** | Pick a signature style → search & select target player(s) → start. Event styles (Halloween / Christmas, 1 diamond) enable automatically while their event is running and disable again afterwards. |
+| ✍️ **Send signatures** | Pick a signature style → search & select target player(s) → start. Event styles (Halloween / Christmas, 1 diamond) enable automatically while their event is running and disable again afterwards. Repeat mode resends the standard autograph on a custom interval (default 2m05s); diamond styles can be sent to all friends at once (confirmation shows the total diamond cost). |
 | 🛒 **Try shop items for a look** | Profile pane → Fake Shop ON → open the game shop/wardrobe and buy items for 1 soft. Turn Fake Shop OFF afterwards; fake items are local only and looks using them are not saved by the server. |
 | 🔑 **Session** | The tool uses the session of the logged-in game tab. The status indicator shows whether the session is valid, expiring or expired. |
 
@@ -138,6 +141,7 @@
 - It calls the same web endpoints the game client uses (REST and GraphQL). Profile-content uploads are sent as signed BSON payloads, the same way the official client sends them.
 - The pet catalog is embedded in the extension, so no external image hosts are needed.
 - The diamond/VIP shop catalog is embedded as well; fake purchases never reach the official inventory.
+- Greeting icons and pet images are embedded too — the extension needs no external image hosts.
 - Every action runs under your account. The speed settings control the delay between actions — slower settings are gentler on the limits and cooldowns of the game.
 
 ---

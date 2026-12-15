@@ -135,7 +135,7 @@
 
 ### iOS dylib
 
-See [📱 iOS Dylib](#-ios-dylib) below — or the full guide in [`ios-tweak/README.md`]([MSP2-Liquid-dylib/README.md](https://github.com/6x0k/MSP2-Liquid-dylib/README.md)).
+See [📱 iOS Dylib](#-ios-dylib) below — or the full guide in [MSP2-Liquid-dylib guide](https://github.com/6x0k/MSP2-Liquid-dylib/blob/main/README.md).
 
 ---
 

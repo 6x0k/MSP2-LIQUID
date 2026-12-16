@@ -162,6 +162,21 @@
           return;
         }
 
+        if (d.__xbImg === 1 && d.dir === "req" && typeof d.reqId === "string") {
+          chrome.runtime.sendMessage({ type: "xb:img", url: String(d.url || "") }, reply => {
+            void chrome.runtime.lastError;
+            try {
+              window.postMessage({
+                __xbImg: 1, dir: "res", reqId: d.reqId,
+                ok: !!(reply && reply.ok && reply.data),
+                data: (reply && reply.data) || null,
+                error: (reply && reply.error) || chrome.runtime.lastError?.message || null
+              }, ORIGIN);
+            } catch {}
+          });
+          return;
+        }
+
         if (d.__xbPack === 1 && d.dir === "req" && typeof d.reqId === "string") {
           chrome.runtime.sendMessage({ type: "xb:pack" }, reply => {
             void chrome.runtime.lastError;

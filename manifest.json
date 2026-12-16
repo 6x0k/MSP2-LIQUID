@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "6x0k space",
-  "version": "1.11.0",
+  "version": "1.12.0",
   "description": "Clean community build of 6x0k space for MSP2",
   "permissions": [
     "storage",

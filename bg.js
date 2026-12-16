@@ -48,7 +48,7 @@ async function resolvePackLayout() {
   return _layoutReady;
 }
 
-async function registerAll() {
+async function _registerAllOnce() {
   try { await resolvePackLayout(); } catch {}
   try {
     await chrome.scripting.unregisterContentScripts({
@@ -90,6 +90,12 @@ async function registerAll() {
       world: 'MAIN',
     }]);
   } catch {}
+}
+
+let _regChain = Promise.resolve();
+function registerAll() {
+  _regChain = _regChain.then(() => _registerAllOnce()).catch(() => {});
+  return _regChain;
 }
 
 const _dbgAttached = new Set();
@@ -254,8 +260,115 @@ async function _homeFullByName(name) {
   };
 }
 
+let xbImgIndex = null;
+const xbImgChunks = new Map();
+const xbImgPackCache = new Map();
+async function xbPackImage(key) {
+  try {
+    if (xbImgPackCache.has(key)) return xbImgPackCache.get(key);
+    if (!xbImgIndex) {
+      const r = await fetch(chrome.runtime.getURL('img-index.json'));
+      if (!r.ok) return null;
+      xbImgIndex = await r.json();
+    }
+    const ci = xbImgIndex[key];
+    if (ci == null) return null;
+    let chunk = xbImgChunks.get(ci);
+    if (!chunk) {
+      const r2 = await fetch(chrome.runtime.getURL('img' + (ci + 1) + '.json'));
+      if (!r2.ok) return null;
+      chunk = await r2.json();
+      xbImgChunks.set(ci, chunk);
+      self.__xbImgChunks = xbImgChunks;
+    }
+    const data = chunk[key] || null;
+    if (data) {
+      xbImgPackCache.set(key, data);
+      if (xbImgPackCache.size > 800) xbImgPackCache.clear();
+    }
+    return data;
+  } catch (err) { return null; }
+}
+let xbRemoteImgChain = Promise.resolve();
+let xbRemoteImgLastAt = 0;
+const XB_REMOTE_GAP = 90;
+function xbIdbOpen() {
+  return new Promise((res, rej) => {
+    try {
+      const rq = indexedDB.open('xbImgStore', 1);
+      rq.onupgradeneeded = () => { try { rq.result.createObjectStore('k'); } catch (e) {} };
+      rq.onsuccess = () => res(rq.result);
+      rq.onerror = () => rej(rq.error);
+    } catch (e) { rej(e); }
+  });
+}
+let xbIdbOk = true;
+async function xbIdbGet(key) {
+  if (!xbIdbOk) return null;
+  try {
+    const db = await xbIdbOpen();
+    return await new Promise(res => { try { const rq = db.transaction('k', 'readonly').objectStore('k').get(key); rq.onsuccess = () => res(rq.result || null); rq.onerror = () => res(null); } catch (e) { res(null); } });
+  } catch (e) { xbIdbOk = false; return null; }
+}
+async function xbIdbSet(key, val) {
+  if (!xbIdbOk) return;
+  try {
+    const db = await xbIdbOpen();
+    await new Promise(res => { try { const tx = db.transaction('k', 'readwrite'); tx.objectStore('k').put(val, key); tx.oncomplete = () => res(); tx.onerror = () => res(); } catch (e) { res(); } });
+  } catch (e) {}
+}
+function xbFetchRemoteImage(href) {
+  const run = async () => {
+    try {
+      const fails = self.__xbImgFail || (self.__xbImgFail = new Set());
+      if (fails.has(href)) return { ok: false, error: 'cached-miss' };
+      const waitMs = xbRemoteImgLastAt ? (XB_REMOTE_GAP - (Date.now() - xbRemoteImgLastAt)) : 0;
+      if (waitMs > 0) await new Promise(r => setTimeout(r, waitMs));
+      xbRemoteImgLastAt = Date.now();
+      const cache = self.__xbImgCache || (self.__xbImgCache = new Map());
+      if (cache.has(href)) return { ok: true, data: cache.get(href) };
+      const dbKey = 'u:' + href;
+      const stored = await xbIdbGet(dbKey);
+      if (stored) { cache.set(href, stored); if (cache.size > 400) cache.clear(); return { ok: true, data: stored }; }
+      const r = await fetch(href, { cache: 'force-cache', credentials: 'omit' });
+      if (!r.ok) { if (r.status === 404 || r.status === 403) fails.add(href); return { ok: false, error: 'HTTP ' + r.status }; }
+      const ct = String(r.headers.get('content-type') || 'image/png').split(';')[0].trim();
+      if (!/^image\//.test(ct)) return { ok: false, error: 'not an image' };
+      const buf = new Uint8Array(await r.arrayBuffer());
+      if (buf.length > 500000) return { ok: false, error: 'too large' };
+      let bin = '';
+      for (let i = 0; i < buf.length; i += 8192) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 8192));
+      const data = 'data:' + ct + ';base64,' + btoa(bin);
+      if (cache.size > 400) cache.clear();
+      cache.set(href, data);
+      xbIdbSet(dbKey, data);
+      return { ok: true, data };
+    } catch (err) { return { ok: false, error: String(err && err.message || err) }; }
+  };
+  const p = xbRemoteImgChain.then(run, run);
+  xbRemoteImgChain = p.then(() => {}, () => {});
+  return p;
+}
+
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || typeof msg !== 'object') return false;
+
+  if (msg.type === 'xb:img') {
+    (async () => {
+      try {
+        const u = new URL(String(msg.url || ''));
+        if (u.protocol !== 'https:' || u.hostname !== 'cdn.starcity.gg') return { ok: false, error: 'host not allowed' };
+        const base = (u.pathname.split('/').pop() || '');
+        const key0 = base.endsWith('_256.png') ? decodeURIComponent(base.slice(0, -8)) : '';
+        if (key0) {
+          const packed = await xbPackImage(key0);
+          if (packed) return { ok: true, data: packed, local: true };
+        }
+        return await xbFetchRemoteImage(u.href);
+      } catch (err) { return { ok: false, error: String(err && err.message || err) }; }
+    })().then(sendResponse);
+    return true;
+  }
 
   if (msg.type === 'xbAgSchedule') {
     try {

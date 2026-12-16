@@ -11,7 +11,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Chrome-Extension-2b7de9?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Chrome Extension">
   <img src="https://img.shields.io/badge/Manifest%20V3-compatible-6f42c1?style=for-the-badge" alt="Manifest V3">
-  <img src="https://img.shields.io/badge/Version-1.11.0-09b37e?style=for-the-badge" alt="Version">
+  <img src="https://img.shields.io/badge/Version-1.12.0-09b37e?style=for-the-badge" alt="Version">
   <img src="https://img.shields.io/badge/Game-MSP2-ff5f8f?style=for-the-badge" alt="MSP2">
 </p>
 
@@ -39,7 +39,6 @@
 | 💬 **Live Chat & Room** | Live room player list, profile cards, copy IDs, apply moods from player cards, plaza follow, ghost join, position restore |
 | 🛡️ **Spam Shield** | DM lockdown/burst mode, automatic spam blocking, AFK auto-reply with incoming DM list |
 | 🧩 **Extras** | Emoji library with favorites, offers & VIP packages, automations (scheduler, loops, quest engine), command palette `Ctrl+K`, resizable panel, speed settings, 10 languages, token status |
-| 📱 **iOS Dylib** | Same tool inside the official MSP2 app: floating 6x0k button (tap = show, tap again = hide), built-in web client with transparent bar, everything embedded in a single `XbTweak.dylib` |
 
 <details>
 <summary><b>📋 Full feature list</b> (click to expand)</summary>
@@ -60,7 +59,7 @@
 
 **🐾 Pets**
 - Dedicated Pets section for your own profile
-- Built-in catalog of 253 pets with images included (no external image hosts)
+- Built-in catalog of 253 pets with images included in the extension (no external image hosts)
 - Search pets by name or template ID, or enter a template ID manually
 - Swap the pet shown in your profile popup and recolor it per color slot
 - FirtsFluff is pinned as a quick shortcut
@@ -109,14 +108,6 @@
 - Per-task speed settings (very slow to very fast action delays)
 - Custom accent color picker (replaces the preset theme circles) and 10 interface languages
 - Session/token status indicator (logged in, expiring, expired)
-- Custom panel backgrounds (image upload or URL, compressed & stored locally) and an update badge when a newer version is available
-
-**📱 iOS Dylib**
-- Floating 6x0k button over the official MSP2 app — tap once to show the tool, tap again to hide it (button switches to ✕ while open); draggable, position is remembered
-- If the app itself provides an MSP2 web view, the tool is injected directly into it — otherwise the built-in web client opens (desktop user agent, transparent glass bar)
-- Fully self-contained: `app.js`, `boot.js` and all data packs are embedded into the single `XbTweak.dylib`, so sideloading needs **only that one file**
-- Long-press the button for the crash-proof diagnostic log (copy to clipboard)
-- Works jailbroken (rootful/rootless `.deb`) and sideloaded (Sideloadly / ESign / TrollStore) — details in [`dylib/README.md`]([dylib]https://github.com/6x0k/MSP2-Liquid-dylib/README.md)
 
 </details>
 
@@ -124,18 +115,10 @@
 
 ## 🚀 Installation
 
-### Browser extension
-
 1. Clone or download this repository.
 2. Open `chrome://extensions` in Chrome and enable **Developer mode**.
 3. Click **Load unpacked** and select the folder containing `manifest.json`.
 4. Open MovieStarPlanet 2 in the browser, log in, and click the extension icon to open the tool.
-
-> The extension folder must contain `manifest.json`, `app.js`, `bg.js`, `boot.js`, `stub.js` and `d1.json`–`d3.json`. If the folder also contains `ios/` or `ios-tweak/`, that's fine — Chrome only loads the extension files.
-
-### iOS dylib
-
-See [📱 iOS Dylib](#-ios-dylib) below — or the full guide in [MSP2-Liquid-dylib guide](https://github.com/6x0k/MSP2-Liquid-dylib/blob/main/README.md).
 
 ---
 
@@ -148,19 +131,7 @@ See [📱 iOS Dylib](#-ios-dylib) below — or the full guide in [MSP2-Liquid-dy
 | 🎯 **Collect event orbs** | Open the Collect Event card → *Collect all event orbs*. Claims the currently active event pickups (up to 35/day). |
 | ✍️ **Send signatures** | Pick a signature style → search & select target player(s) → start. Event styles (Halloween / Christmas, 1 diamond) enable automatically while their event is running and disable again afterwards. Repeat mode resends the standard autograph on a custom interval (default 2m05s); diamond styles can be sent to all friends at once (confirmation shows the total diamond cost). |
 | 🛒 **Try shop items for a look** | Profile pane → Fake Shop ON → open the game shop/wardrobe and buy items for 1 soft. Turn Fake Shop OFF afterwards; fake items are local only and looks using them are not saved by the server. |
-| 📱 **Open/close on iOS** | Tap the floating 6x0k circle once to show the tool, tap again to hide it. Drag it anywhere; long-press it for diagnostics. |
 | 🔑 **Session** | The tool uses the session of the logged-in game tab. The status indicator shows whether the session is valid, expiring or expired. |
-
----
-
-## 📱 iOS Dylib
-
-The same tool for the **official MSP2 iOS app** (`com.moviestarplanet22.msp2` / `com.moviestarplanet.msp2`) — no separate app needed:
-
-- **Build:** GitHub Actions (`.github/workflows/build-tweak.yml`) produces `XbTweak.dylib` + `.deb` (rootful & rootless, arm64). All scripts and data are embedded into the dylib at build time.
-- **Sideload (no jailbreak):** inject **only** `XbTweak.dylib` into a decrypted MSP2 IPA (Sideloadly, ESign, TrollStore/TrollFools). No extra files needed.
-- **Jailbreak:** install the `.deb` (Dopamine/palera1n rootless or rootful).
-- **In the app:** the tool injects into the game's own MSP2 web view when there is one; otherwise the floating button opens the built-in web client. Auto-open, button visibility and home URL are configurable — see [`ios-tweak/README.md`](ios-tweak/README.md) for preferences, install steps and troubleshooting (including the long-press diagnostic log).
 
 ---
 
@@ -170,53 +141,8 @@ The same tool for the **official MSP2 iOS app** (`com.moviestarplanet22.msp2` / 
 - It calls the same web endpoints the game client uses (REST and GraphQL). Profile-content uploads are sent as signed BSON payloads, the same way the official client sends them.
 - The pet catalog is embedded in the extension, so no external image hosts are needed.
 - The diamond/VIP shop catalog is embedded as well; fake purchases never reach the official inventory.
-- Greeting icons and pet images are embedded too — the tool needs no external image hosts.
-- On iOS, a small native bridge (`ios-tweak/XbTweakBridge.m`) mirrors the extension's background handlers (`xb:boot`, `xb:pack`, `xb:catalog`, `xb:home`, clipboard, alarms, …) and injects the same `seed.js → stub.js → boot.js → app.js` into the web view — one codebase, two hosts.
-- The only external request besides the game itself is an update check: `bg.js` fetches the public `manifest.json` from GitHub (no account or session data is sent) and shows a badge if a newer version exists.
+- Greeting icons and pet images are embedded too — the extension needs no external image hosts.
 - Every action runs under your account. The speed settings control the delay between actions — slower settings are gentler on the limits and cooldowns of the game.
-
----
-
-## 🔒 Privacy
-
-This is a **cleaned, privacy-focused build**. The parts of the original code that were unrelated to the tool's actual features were removed — in particular:
-
-- ❌ password interception, password storage/queues and credential-vault uploads
-- ❌ hardware/device fingerprinting (PC IDs, CPU/RAM/GPU, screen, browser & system metadata)
-- ❌ heartbeat/presence reporting and external IP lookups
-- ❌ third-party telemetry, account/token synchronization to external servers
-- ❌ remote configuration, remote kill-switches and forced remote gating
-
-What remains is the tool itself, talking to MSP2's own infrastructure. The session token is handled **locally** in your browser (the tool needs the active game session) and is not sent to any third-party service.
-
-Permissions (`manifest.json`): `storage`, `scripting`, `debugger` (CDP interaction with the game page — only install from a source you trust), `clipboardWrite`, `alarms`; host access is limited to MSP2 domains plus `raw.githubusercontent.com` for the version check. No `webRequest` permission.
-
-Want to audit it? Start with `manifest.json`, `bg.js`, `boot.js` and `stub.js`, then search for `fetch(`, `XMLHttpRequest`, `Authorization` or `accessToken`.
-
----
-
-## Repository structure
-
-```text
-.
-├── app.js            # Panel UI + tool logic (Liquid design)
-├── bg.js             # Background service worker (messaging, data packs, update check)
-├── boot.js           # Page ↔ extension bridge / in-game boot
-├── stub.js           # Local session-token bridge
-├── d1.json           # Bundled homes data
-├── d2.json           # Bundled questions data
-├── d3.json           # Bundled emoji data
-├── manifest.json     # Extension manifest (permissions, icons, hosts)
-├── githubimage.png   # Banner image (see top)
-├── ios/              # Standalone jailbreak app (.deb) — see ios/README.txt
-└── ios-tweak/        # iOS dylib tweak for the official app — see ios-tweak/README.md
-```
-
-For JavaScript syntax checks (no build step needed for the unpacked extension):
-
-```bash
-node --check app.js && node --check bg.js && node --check boot.js && node --check stub.js
-```
 
 ---
 
@@ -230,4 +156,4 @@ Use browser automation and game-related functionality responsibly and at your ow
 
 <br>
 
-<p align="center"><i>MSP2 LIQUID by 6x0k Space — one tool for everything around your MSP2 account.</i></p>
+<p align="center"><i>MSP2 LIQUID — one tool for everything around your MSP2 account.</i></p>

@@ -1,3 +1,11 @@
+# MSP2 LIQUID - Auto-Updater
+# Vergleicht die lokalen Extensions-Dateien mit GitHub (Version + SHA256)
+# und laedt nur geaenderte Dateien herunter (mit Backup des alten Stands).
+#
+# Nutzung (im Extensions-Ordner, der die manifest.json enthaelt):
+#   powershell -ExecutionPolicy Bypass -File .\update.ps1
+#   Vorschau ohne Aenderungen:
+#   powershell -ExecutionPolicy Bypass -File .\update.ps1 -DryRun
 
 param(
   [string]$Folder = $PSScriptRoot,
@@ -9,9 +17,10 @@ param(
 $ErrorActionPreference = "Stop"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-$files = @("manifest.json", "app.js", "bg.js", "boot.js", "seed.js", "d1.json", "d2.json", "d3.json")
+$files = @("manifest.json", "app.js", "bg.js", "boot.js", "spoof.js", "seed.js", "d1.json", "d2.json", "d3.json")
 $base = "https://raw.githubusercontent.com/$Repo/$Branch"
 
+# Ordner aufloesen: $Folder muss manifest.json enthalten, sonst Unterordner versuchen
 if (-not (Test-Path (Join-Path $Folder "manifest.json"))) {
   $sub = Join-Path $PSScriptRoot "MSP2-Liquid-Extension"
   if (Test-Path (Join-Path $sub "manifest.json")) { $Folder = $sub }
@@ -66,6 +75,7 @@ try {
     }
   }
 } finally {
+  # Temp wird am Ende geloescht (nach optionalem Kopieren)
 }
 
 Write-Host ""
@@ -88,6 +98,7 @@ if ($DryRun) {
   exit 0
 }
 
+# Backup der alten Dateien
 $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
 $backupDir = Join-Path $Folder ("backup-" + $stamp)
 New-Item -ItemType Directory -Force $backupDir | Out-Null

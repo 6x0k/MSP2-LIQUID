@@ -1,24 +1,28 @@
 {
   "manifest_version": 3,
-  "name": "6x0k space",
-  "version": "1.12.0",
-  "description": "Clean community build of 6x0k space for MSP2",
+  "name": "MSP2-LIQUID by 6x0k",
+  "version": "1.13.0",
+  "description": "MSP2-LIQUID by 6x0k - clean community build for MSP2",
   "permissions": [
     "storage",
     "scripting",
     "debugger",
     "clipboardWrite",
-    "alarms"
+    "alarms",
+    "declarativeNetRequest",
+    "cookies",
+    "browsingData"
   ],
   "host_permissions": [
     "https://moviestarplanet2.com/*",
     "https://*.moviestarplanet2.com/*",
     "https://*.mspapis.com/*",
     "https://*.mspcdns.com/*",
-    "https://raw.githubusercontent.com/*"
+    "https://raw.githubusercontent.com/*",
+    "https://cdn.starcity.gg/*"
   ],
   "action": {
-    "default_title": "6x0k space",
+    "default_title": "MSP2-LIQUID by 6x0k",
     "default_icon": {
       "16": "icon16.png",
       "32": "icon32.png",

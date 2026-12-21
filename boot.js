@@ -133,15 +133,50 @@
 
         if (d.__xbInput === 1 && d.dir === "req" && typeof d.reqId === "string") {
           chrome.runtime.sendMessage({
-            type: "xb:input", op: d.op, x: d.x, y: d.y
+            type: "xb:input", op: d.op, x: d.x, y: d.y,
+            text: typeof d.text === "string" ? d.text : undefined,
+            rect: d.rect && typeof d.rect === "object" ? d.rect : undefined
           }, reply => {
             void chrome.runtime.lastError;
             try {
               window.postMessage({
                 __xbInput: 1, dir: "res", reqId: d.reqId,
                 ok: !!reply?.ok, error: reply?.error || chrome.runtime.lastError?.message || null,
-                via: reply?.via || null
+                via: reply?.via || null,
+                avg: Array.isArray(reply?.avg) ? reply.avg : null,
+                lum: typeof reply?.lum === "number" ? reply.lum : null
               }, ORIGIN);
+            } catch {}
+          });
+          return;
+        }
+
+        if (d.__xbSpoof === 1 && d.dir === "req" && typeof d.reqId === "string") {
+          chrome.runtime.sendMessage({ type: "xb:spoof", cfg: d.cfg && typeof d.cfg === "object" ? d.cfg : {} }, reply => {
+            void chrome.runtime.lastError;
+            try {
+              window.postMessage({
+                __xbSpoof: 1, dir: "res", reqId: d.reqId,
+                ok: !!(reply && reply.ok), headers: !!(reply && reply.headers),
+                error: (reply && reply.error) || chrome.runtime.lastError?.message || null
+              }, ORIGIN);
+            } catch {}
+          });
+          return;
+        }
+
+        if (d.__xbAcct === 1 && d.dir === "req" && typeof d.reqId === "string") {
+          const req = d.req && typeof d.req === "object" ? d.req : {};
+          chrome.runtime.sendMessage(Object.assign({ type: "xb:acct" }, req), reply => {
+            void chrome.runtime.lastError;
+            try {
+              const out = Object.assign({
+                __xbAcct: 1, dir: "res", reqId: d.reqId,
+                ok: !!(reply && reply.ok),
+                error: (reply && reply.error) || chrome.runtime.lastError?.message || null
+              }, reply && typeof reply === "object" ? reply : {});
+              out.__xbAcct = 1; out.dir = "res"; out.reqId = d.reqId;
+              window.postMessage(out, ORIGIN);
             } catch {}
           });
           return;
@@ -191,6 +226,8 @@
           });
           return;
         }
+
+        
 
         
 

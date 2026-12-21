@@ -12,6 +12,7 @@ const HOST_MATCHES = [
 
 const PACK = {
   app: 'app.js',
+  spoof: 'spoof.js',
   boot: 'boot.js',
   seed: 'seed.js',
   d1: 'd1.json',
@@ -22,7 +23,9 @@ const PACK = {
 const ID_ISO = 'cs-iso';
 const ID_MAIN = 'cs-main';
 const ID_SEED = 'cs-s0';
+const ID_SPOOF = 'cs-spoof';
 
+let SPOOF_FILES = [PACK.spoof];
 let MAIN_FILES = [PACK.app];
 let ISO_FILES = [PACK.boot];
 let SEED_FILES = [PACK.seed];
@@ -34,12 +37,14 @@ async function resolvePackLayout() {
     try {
       const r = await fetch(chrome.runtime.getURL(PACK.app));
       if (r.ok) {
+        SPOOF_FILES = [PACK.spoof];
         MAIN_FILES = [PACK.app];
         ISO_FILES = [PACK.boot];
         SEED_FILES = [PACK.seed];
         return 'flat';
       }
     } catch {}
+    SPOOF_FILES = [`dist/${PACK.spoof}`];
     MAIN_FILES = [`dist/${PACK.app}`];
     ISO_FILES = [`dist/${PACK.boot}`];
     SEED_FILES = [`dist/${PACK.seed}`];
@@ -52,8 +57,20 @@ async function _registerAllOnce() {
   try { await resolvePackLayout(); } catch {}
   try {
     await chrome.scripting.unregisterContentScripts({
-      ids: [ID_ISO, ID_MAIN, ID_SEED],
+      ids: [ID_ISO, ID_MAIN, ID_SEED, ID_SPOOF],
     });
+  } catch {}
+
+  try {
+    await chrome.scripting.registerContentScripts([{
+      id: ID_SPOOF,
+      matches: HOST_MATCHES,
+      js: SPOOF_FILES,
+      runAt: 'document_start',
+      allFrames: true,
+      persistAcrossSessions: true,
+      world: 'MAIN',
+    }]);
   } catch {}
 
   try {
@@ -142,6 +159,82 @@ async function _cdpClick(tabId, x, y) {
   return true;
 }
 
+function _cdpKeyInfo(ch) {
+  if (ch === '\n' || ch === '\r') return { key: 'Enter', code: 'Enter', vk: 13, text: '\r' };
+  if (ch === '\t') return { key: 'Tab', code: 'Tab', vk: 9, text: '\t' };
+  if (ch === ' ') return { key: ' ', code: 'Space', vk: 32, text: ' ' };
+  const up = ch.toUpperCase();
+  if (up >= 'A' && up <= 'Z') return { key: ch, code: 'Key' + up, vk: up.charCodeAt(0), text: ch };
+  if (ch >= '0' && ch <= '9') return { key: ch, code: 'Digit' + ch, vk: ch.charCodeAt(0), text: ch };
+  return { key: ch, code: '', vk: 0, text: ch };
+}
+
+async function _cdpType(tabId, text) {
+  const str = String(text == null ? '' : text);
+  if (!str) return true;
+  const fresh = !_dbgAttached.has(tabId);
+  await _dbgAttach(tabId);
+  if (fresh) await new Promise(r => setTimeout(r, 300));
+  await _cdpBringFront(tabId);
+  for (const ch of str) {
+    const k = _cdpKeyInfo(ch);
+    const down = { type: 'keyDown', key: k.key, text: k.text, unmodifiedText: k.text, windowsVirtualKeyCode: k.vk, nativeVirtualKeyCode: k.vk };
+    if (k.code) down.code = k.code;
+    try { await _dbgSend(tabId, 'Input.dispatchKeyEvent', down); } catch (e) {}
+    if (k.vk) {
+      const upEv = { type: 'keyUp', key: k.key, windowsVirtualKeyCode: k.vk, nativeVirtualKeyCode: k.vk };
+      if (k.code) upEv.code = k.code;
+      try { await _dbgSend(tabId, 'Input.dispatchKeyEvent', upEv); } catch (e) {}
+    }
+    await new Promise(r => setTimeout(r, 22));
+  }
+  return true;
+}
+
+async function _cdpClear(tabId) {
+  const fresh = !_dbgAttached.has(tabId);
+  await _dbgAttach(tabId);
+  if (fresh) await new Promise(r => setTimeout(r, 300));
+  await _cdpBringFront(tabId);
+  try {
+    await _dbgSend(tabId, 'Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'a', code: 'KeyA', windowsVirtualKeyCode: 65, nativeVirtualKeyCode: 65, modifiers: 2 });
+    await _dbgSend(tabId, 'Input.dispatchKeyEvent', { type: 'keyUp', key: 'a', code: 'KeyA', windowsVirtualKeyCode: 65, nativeVirtualKeyCode: 65, modifiers: 2 });
+    await new Promise(r => setTimeout(r, 40));
+    await _dbgSend(tabId, 'Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Backspace', code: 'Backspace', windowsVirtualKeyCode: 8, nativeVirtualKeyCode: 8 });
+    await _dbgSend(tabId, 'Input.dispatchKeyEvent', { type: 'keyUp', key: 'Backspace', code: 'Backspace', windowsVirtualKeyCode: 8, nativeVirtualKeyCode: 8 });
+    await new Promise(r => setTimeout(r, 60));
+  } catch (e) {}
+  return true;
+}
+
+async function _cdpProbe(tabId, rect) {
+  const r = rect && typeof rect === 'object' ? rect : {};
+  const x = Math.max(0, Number(r.x) || 0), y = Math.max(0, Number(r.y) || 0);
+  const w = Math.max(8, Number(r.w || r.width) || 8), h = Math.max(8, Number(r.h || r.height) || 8);
+  const fresh = !_dbgAttached.has(tabId);
+  await _dbgAttach(tabId);
+  if (fresh) await new Promise(r2 => setTimeout(r2, 300));
+  const res = await _dbgSend(tabId, 'Page.captureScreenshot', {
+    format: 'jpeg', quality: 35, fromSurface: true, captureBeyondViewport: false,
+    clip: { x: Math.round(x), y: Math.round(y), width: Math.round(w), height: Math.round(h), scale: 1 },
+  });
+  if (!res || !res.data) return { ok: false, error: 'no-shot' };
+  try {
+    const bin = atob(res.data); const u = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    let lum = null, avg = null;
+    try {
+      const bmp = await createImageBitmap(new Blob([u], { type: 'image/jpeg' }));
+      const oc = new OffscreenCanvas(8, 8); const ctx = oc.getContext('2d'); ctx.drawImage(bmp, 0, 0, 8, 8);
+      const d = ctx.getImageData(0, 0, 8, 8).data; let sr = 0, sg = 0, sb = 0, n = 0;
+      for (let i = 0; i < d.length; i += 4) { sr += d[i]; sg += d[i + 1]; sb += d[i + 2]; n++; }
+      avg = [Math.round(sr / n), Math.round(sg / n), Math.round(sb / n)];
+      lum = Math.round((0.299 * sr + 0.587 * sg + 0.114 * sb) / n);
+    } catch (e) {}
+    return { ok: true, via: 'cdp', avg, lum };
+  } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
+}
+
 chrome.debugger.onDetach.addListener(source => {
   if (source && typeof source.tabId === 'number') _dbgAttached.delete(source.tabId);
 });
@@ -152,6 +245,13 @@ async function injectHeavyCore(tabId, reason) {
   if (!tabId) return { ok: false, error: 'no_tab' };
   if (_coreInjectedTabs.has(tabId)) return { ok: true, already: true };
   try { await resolvePackLayout(); } catch {}
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId, allFrames: true },
+      files: SPOOF_FILES,
+      world: 'MAIN',
+    });
+  } catch {}
   try {
     await chrome.scripting.executeScript({
       target: { tabId, allFrames: true },
@@ -168,6 +268,13 @@ async function injectHeavyCore(tabId, reason) {
 async function injectIntoTab(tab) {
   if (!tab?.id || !/^https:\/\/([a-z0-9-]+\.)?moviestarplanet2\.com\//i.test(tab.url || '')) return;
   try { await resolvePackLayout(); } catch {}
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId: tab.id, allFrames: true },
+      files: SPOOF_FILES,
+      world: 'MAIN',
+    });
+  } catch {}
   try {
     await chrome.scripting.executeScript({
       target: { tabId: tab.id, allFrames: true },
@@ -198,6 +305,9 @@ chrome.action?.onClicked?.addListener(injectIntoTab);
 
 chrome.runtime.onInstalled.addListener(() => { registerAll(); });
 chrome.runtime.onStartup.addListener(() => { registerAll(); });
+try {
+  chrome.storage.local.get('xbSpoofCfg').then(o => { if (o && o.xbSpoofCfg && o.xbSpoofCfg.on) xbSpoofApply(o.xbSpoofCfg); }).catch(() => {});
+} catch (e) {}
 registerAll();
 
 const _jsonCache = new Map();
@@ -350,8 +460,225 @@ function xbFetchRemoteImage(href) {
   return p;
 }
 
+ 
+const XB_ACCT_KEY = 'xbAcctVault';
+const XB_ACCT_PENDING = 'xbAcctPending';
+const _xbMemSess = {};
+function _xbB64(buf) {
+  const u = new Uint8Array(buf); let b = '';
+  for (let i = 0; i < u.length; i += 8192) b += String.fromCharCode.apply(null, u.subarray(i, i + 8192));
+  return btoa(b);
+}
+function _xbUnb64(str) {
+  const bin = atob(String(str || '')); const u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return u;
+}
+async function _xbAcctKey(pin, salt, iters) {
+  const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(pin)), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iters || 210000, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function _xbAcctEncrypt(pin, accounts, salt) {
+  const saltU = salt || crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await _xbAcctKey(pin, saltU);
+  const pt = new TextEncoder().encode(JSON.stringify({ accounts: Array.isArray(accounts) ? accounts : [] }));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, pt);
+  return { v: 1, kdf: 'PBKDF2-SHA256', it: 210000, salt: _xbB64(saltU), iv: _xbB64(iv), data: _xbB64(ct), ts: Date.now() };
+}
+async function _xbAcctDecrypt(pin, vault) {
+  if (!vault || !vault.data || !vault.salt || !vault.iv) return null;
+  const key = await _xbAcctKey(pin, _xbUnb64(vault.salt), Number(vault.it) || 210000);
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: _xbUnb64(vault.iv) }, key, _xbUnb64(vault.data));
+  const obj = JSON.parse(new TextDecoder().decode(pt));
+  return Array.isArray(obj && obj.accounts) ? obj.accounts : null;
+}
+async function _xbLocalGet(key) { try { const o = await chrome.storage.local.get(key); return (o && o[key]) || null; } catch (e) { return null; } }
+async function _xbLocalSet(key, val) { try { await chrome.storage.local.set({ [key]: val }); return true; } catch (e) { return false; } }
+async function _xbLocalDel(key) { try { await chrome.storage.local.remove(key); return true; } catch (e) { return false; } }
+async function _xbSessGet(key) {
+  try { if (chrome.storage.session) { const o = await chrome.storage.session.get(key); if (o && o[key]) return o[key]; } } catch (e) {}
+  return _xbMemSess[key] || null;
+}
+async function _xbSessSet(key, val) {
+  _xbMemSess[key] = val;
+  try { if (chrome.storage.session) await chrome.storage.session.set({ [key]: val }); } catch (e) {}
+  return true;
+}
+async function _xbSessDel(key) {
+  delete _xbMemSess[key];
+  try { if (chrome.storage.session) await chrome.storage.session.remove(key); } catch (e) {}
+  return true;
+}
+async function _xbAcctHandle(msg) {
+  const op = String(msg.op || '');
+  try {
+    if (op === 'status') {
+      const v = await _xbLocalGet(XB_ACCT_KEY);
+      return { ok: true, has: !!(v && v.data) };
+    }
+    if (op === 'create') {
+      const pin = String(msg.pin || '');
+      if (pin.length < 4) return { ok: false, error: 'pin-short' };
+      if (!Array.isArray(msg.accounts)) return { ok: false, error: 'bad-accounts' };
+      const existing = await _xbLocalGet(XB_ACCT_KEY);
+      if (existing && existing.data) return { ok: false, error: 'vault-exists' };
+      await _xbLocalSet(XB_ACCT_KEY, await _xbAcctEncrypt(pin, msg.accounts, null));
+      return { ok: true };
+    }
+    if (op === 'open') {
+      const pin = String(msg.pin || '');
+      const v = await _xbLocalGet(XB_ACCT_KEY);
+      if (!v || !v.data) return { ok: false, error: 'no-vault' };
+      try {
+        const accounts = await _xbAcctDecrypt(pin, v);
+        if (!accounts) return { ok: false, error: 'bad-pin' };
+        return { ok: true, accounts };
+      } catch (e) { return { ok: false, error: 'bad-pin' }; }
+    }
+    if (op === 'save') {
+      const pin = String(msg.pin || '');
+      if (pin.length < 4) return { ok: false, error: 'pin-short' };
+      if (!Array.isArray(msg.accounts)) return { ok: false, error: 'bad-accounts' };
+      const v = await _xbLocalGet(XB_ACCT_KEY);
+      if (!v || !v.data) return { ok: false, error: 'no-vault' };
+      try { const cur = await _xbAcctDecrypt(pin, v); if (!cur) return { ok: false, error: 'bad-pin' }; } catch (e) { return { ok: false, error: 'bad-pin' }; }
+      await _xbLocalSet(XB_ACCT_KEY, await _xbAcctEncrypt(pin, msg.accounts, _xbUnb64(v.salt)));
+      return { ok: true };
+    }
+    if (op === 'wipe') {
+      const pin = String(msg.pin || '');
+      const v = await _xbLocalGet(XB_ACCT_KEY);
+      if (v && v.data && pin) {
+        try { const cur = await _xbAcctDecrypt(pin, v); if (!cur) return { ok: false, error: 'bad-pin' }; } catch (e) { return { ok: false, error: 'bad-pin' }; }
+      }
+      await _xbLocalDel(XB_ACCT_KEY);
+      await _xbSessDel(XB_ACCT_PENDING);
+      return { ok: true };
+    }
+    if (op === 'pendingSet') {
+      const p = msg.payload && typeof msg.payload === 'object' ? msg.payload : null;
+      if (!p || !p.username || !p.password) return { ok: false, error: 'bad-payload' };
+      await _xbSessSet(XB_ACCT_PENDING, {
+        payload: {
+          id: String(p.id || ''), label: String(p.label || ''), username: String(p.username), password: String(p.password),
+          region: String(p.region || ''), profileId: String(p.profileId || ''), profileName: String(p.profileName || ''),
+          users: Array.isArray(p.users) ? p.users.map(x => String(x || '')).filter(Boolean).slice(0, 60) : [],
+        },
+        ts: Date.now(),
+      });
+      return { ok: true };
+    }
+    if (op === 'pendingGet') {
+      const o = await _xbSessGet(XB_ACCT_PENDING);
+      if (!o || !o.payload || !o.ts || Date.now() - Number(o.ts) > 300000) { if (o) await _xbSessDel(XB_ACCT_PENDING); return { ok: true, payload: null }; }
+      await _xbSessDel(XB_ACCT_PENDING);
+      return { ok: true, payload: o.payload };
+    }
+    if (op === 'pendingClear') {
+      await _xbSessDel(XB_ACCT_PENDING);
+      return { ok: true };
+    }
+    return { ok: false, error: 'unsupported-op' };
+  } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
+}
+
+const XB_SPOOF_RULE_ID = 9001;
+async function xbSpoofClean(cfg) {
+  const out = { ok: true, cookies: 0, browsing: false, error: null };
+  try {
+    const domains = ['moviestarplanet2.com', 'moviestarplanet.com'];
+    if (chrome.cookies && chrome.cookies.getAll) {
+      const seen = new Set();
+      for (const dom of domains) {
+        let list = [];
+        try { list = await chrome.cookies.getAll({ domain: dom }); } catch (e) {}
+        for (const c of list || []) {
+          const key = String(c.domain || '') + '|' + String(c.path || '/') + '|' + String(c.name || '');
+          if (seen.has(key)) continue;
+          seen.add(key);
+          try {
+            const host = String(c.domain || '').replace(/^\./, '');
+            const url = (c.secure ? 'https://' : 'http://') + host + (c.path || '/');
+            await chrome.cookies.remove({ url: url, name: c.name, storeId: c.storeId });
+            out.cookies++;
+          } catch (e) {}
+        }
+      }
+    }
+    if (chrome.browsingData && chrome.browsingData.remove) {
+      const origins = ['https://moviestarplanet2.com', 'https://www.moviestarplanet2.com', 'https://moviestarplanet.com', 'https://www.moviestarplanet.com', 'https://m.moviestarplanet2.com'];
+      await new Promise(res => {
+        try {
+          const maybe = chrome.browsingData.remove({ origins: origins }, { cookies: true, indexedDB: true, cache: true, cacheStorage: true, serviceWorkers: true, fileSystems: true, webSQL: true, localStorage: false }, () => res());
+          if (maybe && typeof maybe.then === 'function') maybe.then(() => res(), () => res());
+        } catch (e) { res(); }
+      });
+      out.browsing = true;
+    }
+  } catch (e) { out.error = String(e && e.message || e); }
+  return out;
+}
+
+async function xbSpoofApply(cfg) {
+  try {
+    if (!chrome.declarativeNetRequest) return { ok: false, error: 'no-dnr' };
+    cfg = cfg && typeof cfg === 'object' ? cfg : {};
+    try { await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: [XB_SPOOF_RULE_ID] }); } catch (e) {}
+    if (!cfg.on) {
+      try { await chrome.storage.local.remove('xbSpoofCfg'); } catch (e) {}
+      return { ok: true, headers: false };
+    }
+    try { await chrome.storage.local.set({ xbSpoofCfg: cfg }); } catch (e) {}
+    if (!cfg.opts || !cfg.opts.headers) return { ok: true, headers: false };
+    const headers = [];
+    const ua = String(cfg.ua || '').trim();
+    if (ua) headers.push({ header: 'user-agent', operation: 'set', value: ua });
+    if (cfg.acceptLanguages) headers.push({ header: 'accept-language', operation: 'set', value: String(cfg.acceptLanguages) });
+    if (cfg.uaData && cfg.uaData.brands) {
+      headers.push({ header: 'sec-ch-ua', operation: 'set', value: String(cfg.uaData.brands) });
+      headers.push({ header: 'sec-ch-ua-mobile', operation: 'set', value: cfg.uaData.mobile ? '?1' : '?0' });
+      headers.push({ header: 'sec-ch-ua-platform', operation: 'set', value: '"' + String(cfg.uaData.platform || '') + '"' });
+      if (cfg.uaData.fullVersionList) headers.push({ header: 'sec-ch-ua-full-version-list', operation: 'set', value: String(cfg.uaData.fullVersionList) });
+      if (cfg.uaData.arch) headers.push({ header: 'sec-ch-ua-arch', operation: 'set', value: '"' + String(cfg.uaData.arch) + '"' });
+      if (cfg.uaData.bitness) headers.push({ header: 'sec-ch-ua-bitness', operation: 'set', value: '"' + String(cfg.uaData.bitness) + '"' });
+      if (cfg.uaData.model) headers.push({ header: 'sec-ch-ua-model', operation: 'set', value: '"' + String(cfg.uaData.model) + '"' });
+      if (cfg.uaData.platformVersion) headers.push({ header: 'sec-ch-ua-platform-version', operation: 'set', value: '"' + String(cfg.uaData.platformVersion) + '"' });
+      if (cfg.uaData.wow64 !== undefined) headers.push({ header: 'sec-ch-ua-wow64', operation: 'set', value: cfg.uaData.wow64 ? '?1' : '?0' });
+    }
+    if (!headers.length) return { ok: true, headers: false };
+    await chrome.declarativeNetRequest.updateDynamicRules({
+      addRules: [{
+        id: XB_SPOOF_RULE_ID,
+        priority: 1,
+        action: { type: 'modifyHeaders', requestHeaders: headers },
+        condition: {
+          requestDomains: ['moviestarplanet2.com', 'mspapis.com', 'mspcdns.com', 'moviestarplanet.app'],
+          resourceTypes: ['main_frame', 'sub_frame', 'xmlhttprequest', 'script', 'other', 'image', 'stylesheet', 'font', 'media'],
+        },
+      }],
+    });
+    return { ok: true, headers: true };
+  } catch (err) { return { ok: false, error: String(err && err.message || err) }; }
+}
+
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || typeof msg !== 'object') return false;
+
+  if (msg.type === 'xb:spoof') {
+    const cfg = msg.cfg && typeof msg.cfg === 'object' ? msg.cfg : {};
+    if (cfg.clean) {
+      xbSpoofClean(cfg).then(sendResponse, err => sendResponse({ ok: false, error: String(err && err.message || err) }));
+    } else {
+      xbSpoofApply(cfg).then(sendResponse, err => sendResponse({ ok: false, error: String(err && err.message || err) }));
+    }
+    return true;
+  }
+
+  if (msg.type === 'xb:acct') {
+    _xbAcctHandle(msg).then(sendResponse, err => sendResponse({ ok: false, error: String(err && err.message || err) }));
+    return true;
+  }
 
   if (msg.type === 'xb:img') {
     (async () => {
@@ -471,6 +798,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         } else if (op === 'click') {
           await _cdpClick(tabId, msg.x, msg.y);
           sendResponse({ ok: true, via: 'cdp' });
+        } else if (op === 'type') {
+          await _cdpType(tabId, msg.text);
+          sendResponse({ ok: true, via: 'cdp' });
+        } else if (op === 'clear') {
+          await _cdpClear(tabId);
+          sendResponse({ ok: true, via: 'cdp' });
+        } else if (op === 'probe') {
+          sendResponse(await _cdpProbe(tabId, msg.rect));
         } else {
           sendResponse({ ok: false, error: 'unsupported-op' });
         }
